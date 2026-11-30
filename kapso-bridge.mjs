@@ -1326,7 +1326,8 @@ function esGracias(text) {
   const t = String(text || '').trim().replace(/[\u{1F3FB}-\u{1F3FF}‍️]/gu, '');
   return !!t && t.split(/\s+/).length <= 6 && ES_GRACIAS.test(t);
 }
-const MSG_HUMANO = 'Te paso con alguien del equipo, te responde por acá 🙌';
+// El equipo atiende en el número de soporte, no en este chat (2026-11-30, Tiago).
+const MSG_HUMANO = `Para eso escribile al equipo al ${SOPORTE_TXT}, te responden por ahí 🙌`;
 async function consultaPanel(wa, text) {
   if (!PANEL_TOKEN) return { tipo: 'nada' };
   const r = await panelCompra({ accion: 'consulta', wa, texto: String(text || '').slice(0, 500) });
