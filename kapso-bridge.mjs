@@ -835,7 +835,11 @@ async function handle(payload, textOverride) {
   // Grupo 2: "libero", el comprobante y las respuestas a lo que preguntó el bot se atienden
   // aunque alguien del equipo esté en la charla (2026-11-27: un "Libero" quedó sin liberar).
   const stPrevio = loadState()[wa] || {};
-  const saltaPausa = SOLO_COMPRAS && (hasMedia || wantsCancel(text) || String(stPrevio.step || '').startsWith('cb_'));
+  // Un pedido claro ("quiero" + código) pasa aunque alguien del equipo haya escrito en el chat
+  // (2026-12-02, Tiago: en el grupo 1 "Quiero el producto I267" quedó sin respuesta por la pausa
+  // de 24 h de una charla del día anterior). El resto del chat sigue en pausa.
+  const pedidoClaro = !hasMedia && !!codigoIntencionCompra(text);
+  const saltaPausa = pedidoClaro || (SOLO_COMPRAS && (hasMedia || wantsCancel(text) || String(stPrevio.step || '').startsWith('cb_')));
   const pausaHasta = saltaPausa ? null : await pausaHumanaHasta(wa);
   if (pausaHasta && Date.now() < pausaHasta) {
     log({ type: 'human_paused', wa, until: new Date(pausaHasta).toISOString() });
