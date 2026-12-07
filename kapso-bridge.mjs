@@ -13,7 +13,13 @@ const GRUPO_ID = Number(process.env.LOQUIERO_GRUPO_ID || 1);
 const MARCA = process.env.LOQUIERO_MARCA || 'LO QUIERO';
 const GRUPO_LINK = process.env.LOQUIERO_GRUPO_LINK || 'https://chat.whatsapp.com/EOoTDovtkE13KIOaU4ln8Z?s=cl&p=i&mlu=4&ilr=4';
 const HUMANO_LINK = process.env.LOQUIERO_HUMANO_LINK || 'https://wa.me/5491166568379';
-const SOPORTE_TXT = process.env.LOQUIERO_SOPORTE_TXT || '+54 9 11 6656-8379';
+// Número de soporte: el "Número de consultas" del grupo en el panel (grupos.humano_wa), así cada
+// grupo tiene el suyo sin tocar el bot (2026-12-07, Tiago). La env queda de respaldo si no se lee.
+let SOPORTE_TXT = process.env.LOQUIERO_SOPORTE_TXT || '+54 9 11 6656-8379';
+function formatoTel(d) {
+  const m = String(d || '').replace(/\D/g, '').match(/^549(11)(\d{4})(\d{4})$/);
+  return m ? `+54 9 ${m[1]} ${m[2]}-${m[3]}` : (d ? `+${String(d).replace(/\D/g, '')}` : null);
+}
 // Grupos donde la gente entra directo al grupo y al bot solo llegan los que compran (pedidos
 // desde el grupo): sin alta al grupo, y el bot reconoce la reserva hecha en el grupo.
 const SOLO_COMPRAS = process.env.LOQUIERO_SOLO_COMPRAS === '1';
@@ -21,6 +27,16 @@ const SOLO_COMPRAS = process.env.LOQUIERO_SOLO_COMPRAS === '1';
 const APP_URL = (process.env.LOQUIERO_APP_URL || 'https://loquiero.systeems.com').replace(/\/+$/, '');
 const SB_URL = (process.env.LOQUIERO_SUPABASE_URL || 'https://stizanbebncgxzntfwua.supabase.co').replace(/\/+$/, '');
 const SB_KEY = process.env.LOQUIERO_SUPABASE_SERVICE_ROLE_KEY || '';
+async function leerSoporte() {
+  if (!SB_KEY) return;
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/grupos?id=eq.${GRUPO_ID}&select=humano_wa`, { headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` } });
+    const t = r.ok ? formatoTel((await r.json())?.[0]?.humano_wa) : null;
+    if (t) SOPORTE_TXT = t;
+  } catch {}
+}
+leerSoporte();
+setInterval(leerSoporte, 5 * 60 * 1000).unref?.();
 
 // ── Modo del bot (config.bot_modo en el ops center, editable en Ajustes) ──
 // 'link'  → al reservar manda el link de compra y listo; cualquier otra pregunta va a la
@@ -1331,7 +1347,7 @@ function esGracias(text) {
   return !!t && t.split(/\s+/).length <= 6 && ES_GRACIAS.test(t);
 }
 // El equipo atiende en el número de soporte, no en este chat (2026-11-30, Tiago).
-const MSG_HUMANO = `Para eso escribile al equipo al ${SOPORTE_TXT}, te responden por ahí 🙌`;
+const msgHumano = () => `Para eso escribile al equipo al ${SOPORTE_TXT}, te responden por ahí 🙌`;
 async function consultaPanel(wa, text) {
   if (!PANEL_TOKEN) return { tipo: 'nada' };
   const r = await panelCompra({ accion: 'consulta', wa, texto: String(text || '').slice(0, 500) });
@@ -1351,7 +1367,7 @@ async function responderConsulta(wa, text, st) {
   }
   const r = await consultaPanel(wa, text);
   if (r.tipo === 'respuesta' && r.texto) { await send(wa, r.texto); return { ok: true, consulta: 'respuesta' }; }
-  if (r.tipo === 'humano') { await send(wa, MSG_HUMANO); return { ok: true, consulta: 'humano' }; }
+  if (r.tipo === 'humano') { await send(wa, msgHumano()); return { ok: true, consulta: 'humano' }; }
   return null; // sin reserva ni compra: el mensaje de siempre
 }
 // SKU de una publicación del grupo pegada como imagen ("🛍️ *LO QUIERO*\n\nI37 · ...").
