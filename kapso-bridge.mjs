@@ -1372,9 +1372,11 @@ async function responderConsulta(wa, text, st) {
   if (r.tipo === 'humano') { await send(wa, msgHumano()); return { ok: true, consulta: 'humano' }; }
   return null; // sin reserva ni compra: el mensaje de siempre
 }
-// SKU de una publicación del grupo pegada como imagen ("🛍️ *LO QUIERO*\n\nI37 · ...").
+// SKU de una publicación del grupo pegada como imagen ("🛍️ *LO QUIERO*\n\nI37 · ..."), o del
+// formato solo producto de LO QUIERO 2 desde 2026-12-10 ("I37 · ...\n📏 Talle: ...").
 function skuDePublicacion(caption) {
-  const m = /lo quiero[\s\S]{0,40}?\n\s*\n?\s*([A-Z]{1,3}\d{1,4})\s*·/i.exec(String(caption || ''));
+  const c = String(caption || '');
+  const m = /lo quiero[\s\S]{0,40}?\n\s*\n?\s*([A-Z]{1,3}\d{1,4})\s*·/i.exec(c) || /^\s*([A-Z]{1,3}\d{1,4})\s*·[^\n]*\n\s*📏/i.exec(c);
   return m ? m[1].toUpperCase() : null;
 }
 // ¿El código existe en otro grupo? (para no contestar "no encontré ese código" en loop)
