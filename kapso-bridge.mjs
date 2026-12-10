@@ -867,7 +867,9 @@ async function handle(payload, textOverride) {
   const st = state[wa] || {};
 
   const linkMode = (await botModo()) === 'link';
-  if (linkMode && SOLO_COMPRAS && st.step !== 'link_enviado') {
+  // No pisa una pregunta del comprobante por WhatsApp (cb_*): el 2026-12-10 "Claudia Conil Paz",
+  // respuesta a "¿a nombre de quién?", quedó como consulta porque esto la pasó a link_enviado.
+  if (linkMode && SOLO_COMPRAS && st.step !== 'link_enviado' && !String(st.step || '').startsWith('cb_')) {
     const r = await reservaVigente(wa);
     if (r) { st.step = 'link_enviado'; st.lastCodigo = String(r.sku || '').toUpperCase(); st.producto = { ...r }; state[wa] = st; saveState(state); }
   }
