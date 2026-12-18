@@ -35,7 +35,7 @@ const url = `${KAPSO_BASE}/${KAPSO_VER}/${WABA}/message_templates`;
 const headers = { "X-API-Key": KEY, "Content-Type": "application/json" };
 
 if (process.argv.includes("--estado")) {
-  for (const name of ["pedido_reservado", "pedido_en_fila", "aviso_codigo", "reserva_confirmada", "consulta_producto", "reserva_lista", "compra_retiro", "reserva_recordatorio_fila", "reserva_recordatorio", "reserva_pendiente_fila", "reserva_pendiente"]) {
+  for (const name of ["pedido_reservado", "pedido_en_fila", "aviso_codigo", "reserva_confirmada", "consulta_producto", "reserva_lista", "compra_retiro", "reserva_recordatorio_fila", "reserva_recordatorio", "reserva_pendiente_fila", "reserva_pendiente", "pedido_listo"]) {
     const r = await fetch(`${url}?name=${name}`, { headers });
     console.log(name, r.status, await r.text());
   }
@@ -158,6 +158,22 @@ const compra = {
     },
   ],
 };
+// Aviso de producto listo para retirar (2026-12-18, grupo 1): sale cuando el equipo marca
+// Entregado (lo dejó en el punto). tuganga-ops avisos_listo_tick() junta los productos de la
+// misma persona y punto; {{1}} = "I276 (Soporte navideño), I284 (...)", {{2}} = punto, dirección
+// y horario. Se usa cargando grupos.ajustes.plantilla_listo.
+const listo = {
+  name: "pedido_listo",
+  language: "es_AR",
+  category: "UTILITY",
+  components: [
+    {
+      type: "BODY",
+      text: "¡Tu pedido ya está listo para retirar! 📦\n\nCódigo: {{1}}\nPunto de retiro: {{2}}\n\nPara retirarlo, decí tu nombre, apellido y el código.",
+      example: { body_text: [["I276 (Soporte navideño para rollo de cocina), I284 (Decoración navideña de madera)", "La Piadina, Caamaño 1040 Local. Horario: Lun a vie 11hs a 17hs"]] },
+    },
+  ],
+};
 // Recordatorio a las 2 h de reservar sin pagar (2026-11-26; tuganga-ops recordatorios_reserva(),
 // config plantilla_recordatorio_fila / plantilla_recordatorio). [Libero] es quick reply: el
 // payload liberar:<producto_id> lo pone la base al mandar y lo atiende kapso-bridge (botonLiberar).
@@ -215,7 +231,7 @@ const pendiente = {
 };
 const i = process.argv.indexOf("--solo");
 const solo = i > 0 ? process.argv[i + 1].split(",") : null;
-for (const plantilla of [pedido, fila, aviso, reserva, consulta, lista, compra, recordatorioFila, recordatorio, pendienteFila, pendiente].filter((x) => !solo || solo.includes(x.name))) {
+for (const plantilla of [pedido, fila, aviso, reserva, consulta, lista, compra, recordatorioFila, recordatorio, pendienteFila, pendiente, listo].filter((x) => !solo || solo.includes(x.name))) {
   const r = await fetch(url, { method: "POST", headers, body: JSON.stringify(plantilla) });
   console.log(plantilla.name, r.status, await r.text());
 }
