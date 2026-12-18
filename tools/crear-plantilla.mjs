@@ -35,7 +35,7 @@ const url = `${KAPSO_BASE}/${KAPSO_VER}/${WABA}/message_templates`;
 const headers = { "X-API-Key": KEY, "Content-Type": "application/json" };
 
 if (process.argv.includes("--estado")) {
-  for (const name of ["pedido_reservado", "pedido_en_fila", "aviso_codigo", "reserva_confirmada", "consulta_producto", "reserva_lista", "compra_retiro", "reserva_recordatorio_fila", "reserva_recordatorio", "reserva_pendiente_fila", "reserva_pendiente", "pedido_listo"]) {
+  for (const name of ["pedido_reservado", "pedido_en_fila", "aviso_codigo", "reserva_confirmada", "consulta_producto", "reserva_lista", "compra_retiro", "reserva_recordatorio_fila", "reserva_recordatorio", "reserva_pendiente_fila", "reserva_pendiente", "pedido_listo", "pedido_listo_retiro"]) {
     const r = await fetch(`${url}?name=${name}`, { headers });
     console.log(name, r.status, await r.text());
   }
@@ -163,13 +163,15 @@ const compra = {
 // misma persona y punto; {{1}} = "I276 (Soporte navideño), I284 (...)", {{2}} = punto, dirección
 // y horario. Se usa cargando grupos.ajustes.plantilla_listo.
 const listo = {
-  name: "pedido_listo",
+  // pedido_listo ("¡Tu pedido ya está listo para retirar! 📦 / Código: {{1}} / Punto de retiro: {{2}}")
+  // Meta la rechazó como INCORRECT_CATEGORY (2026-12-18): para utilidad tiene que nombrar la compra.
+  name: "pedido_listo_retiro",
   language: "es_AR",
   category: "UTILITY",
   components: [
     {
       type: "BODY",
-      text: "¡Tu pedido ya está listo para retirar! 📦\n\nCódigo: {{1}}\nPunto de retiro: {{2}}\n\nPara retirarlo, decí tu nombre, apellido y el código.",
+      text: "Tu pedido de {{1}} ya está listo para retirar 📦\n\nPunto de retiro: {{2}}\n\nPara retirarlo, decí tu nombre, apellido y el código.",
       example: { body_text: [["I276 (Soporte navideño para rollo de cocina), I284 (Decoración navideña de madera)", "La Piadina, Caamaño 1040 Local. Horario: Lun a vie 11hs a 17hs"]] },
     },
   ],
